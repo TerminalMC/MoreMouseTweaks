@@ -17,6 +17,7 @@
 
 package dev.terminalmc.moremousetweaks.mixin.quick.craft;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.terminalmc.moremousetweaks.inventory.helper.InteractionHelper;
 import dev.terminalmc.moremousetweaks.network.InteractionManager;
 import dev.terminalmc.moremousetweaks.util.InputUtil;
@@ -42,7 +43,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import yalter.mousetweaks.MouseButton;
 
 import java.util.Collection;
 import java.util.List;
@@ -104,7 +104,7 @@ public abstract class RecipeBookComponentMixin {
             boolean isDoubleClick,
             CallbackInfoReturnable<Boolean> cir
     ) {
-        if (!options().useQuickCrafting || event.button() != MouseButton.RIGHT.getValue())
+        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
             return;
 
         int resultSlotId = mmt$getResultSlotIndex(menu);
@@ -138,7 +138,7 @@ public abstract class RecipeBookComponentMixin {
                 new MouseButtonEvent(
                         InputUtil.getMouseX(),
                         InputUtil.getMouseY(),
-                        new MouseButtonInfo(MouseButton.LEFT.getValue(), 0)
+                        new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)
                 ),
                 (width - IMAGE_WIDTH) / 2 - xOffset,
                 (height - IMAGE_HEIGHT) / 2,

@@ -17,6 +17,7 @@
 
 package dev.terminalmc.moremousetweaks.mixin.quick.craft.helper;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -27,7 +28,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import yalter.mousetweaks.MouseButton;
 
 import java.util.Iterator;
 import java.util.List;
@@ -57,7 +57,7 @@ public abstract class OverlayRecipeComponentMixin {
             boolean doubleClick,
             CallbackInfoReturnable<Boolean> cir
     ) {
-        if (!options().useQuickCrafting || event.button() != MouseButton.RIGHT.getValue())
+        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
             return;
 
         // Find the relevant button
@@ -73,7 +73,7 @@ public abstract class OverlayRecipeComponentMixin {
                 new MouseButtonEvent(
                         event.x(),
                         event.y(),
-                        new MouseButtonInfo(MouseButton.LEFT.getValue(), 0)
+                        new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)
                 ),
                 false
         ));

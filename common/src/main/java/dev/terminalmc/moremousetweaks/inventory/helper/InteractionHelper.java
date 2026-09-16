@@ -17,9 +17,9 @@
 
 package dev.terminalmc.moremousetweaks.inventory.helper;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.terminalmc.moremousetweaks.network.InteractionManager;
 import net.minecraft.world.inventory.ContainerInput;
-import yalter.mousetweaks.MouseButton;
 
 public class InteractionHelper {
 
@@ -27,7 +27,7 @@ public class InteractionHelper {
         InteractionManager.pushClickEvent(
                 containerId,
                 slotId,
-                MouseButton.LEFT.getValue(),
+                InputConstants.MOUSE_BUTTON_LEFT,
                 ContainerInput.PICKUP
         );
     }
@@ -36,7 +36,7 @@ public class InteractionHelper {
         InteractionManager.pushClickEvent(
                 containerId,
                 slotId,
-                MouseButton.LEFT.getValue(),
+                InputConstants.MOUSE_BUTTON_LEFT,
                 ContainerInput.QUICK_MOVE
         );
     }
@@ -45,7 +45,7 @@ public class InteractionHelper {
         InteractionManager.pushClickEvent(
                 containerId,
                 slotId,
-                MouseButton.RIGHT.getValue(),
+                InputConstants.MOUSE_BUTTON_RIGHT,
                 ContainerInput.THROW
         );
     }

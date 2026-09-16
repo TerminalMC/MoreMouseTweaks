@@ -18,6 +18,7 @@
 package dev.terminalmc.moremousetweaks.mixin.quick.craft.helper;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.terminalmc.moremousetweaks.util.inject.IRecipeBookResults;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
 import net.minecraft.client.gui.screens.recipebook.RecipeButton;
@@ -92,7 +93,7 @@ public abstract class RecipeBookPageMixin implements IRecipeBookResults {
             CallbackInfoReturnable<Boolean> cir,
             @Local(name = "button") RecipeButton button
     ) {
-        if (!options().useQuickCrafting || event.button() != MouseButton.RIGHT.getValue())
+        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
             return;
         if (!button.isOnlyOption())
             return;

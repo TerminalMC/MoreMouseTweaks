@@ -17,34 +17,28 @@
 package dev.terminalmc.moremousetweaks.util;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.InputQuirks;
+import org.lwjgl.sdl.SDLScancode;
 
 public class KeyUtil {
 
     public static boolean hasControlDown() {
-        if (InputQuirks.RESTORE_KEY_STATE_AFTER_MOUSE_GRAB) {
-            return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 343)
-                    || InputConstants.isKeyDown(
-                    Minecraft.getInstance().getWindow(),
-                    347
-            );
+        if (InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY) {
+            return InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_LGUI)
+                    || InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_RGUI);
         } else {
-            return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 341)
-                    || InputConstants.isKeyDown(
-                    Minecraft.getInstance().getWindow(),
-                    345
-            );
+            return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                    || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
         }
     }
 
     public static boolean hasShiftDown() {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 340)
-                || InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 344);
+        return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
+                || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
     }
 
     public static boolean hasAltDown() {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 342)
-                || InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 346);
+        return InputConstants.isKeyDown(InputConstants.KEY_LALT)
+                || InputConstants.isKeyDown(InputConstants.KEY_RALT);
     }
 }

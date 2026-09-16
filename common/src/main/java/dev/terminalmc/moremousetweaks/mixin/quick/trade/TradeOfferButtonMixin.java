@@ -17,6 +17,7 @@
 
 package dev.terminalmc.moremousetweaks.mixin.quick.trade;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.terminalmc.moremousetweaks.inventory.helper.ComparisonHelper;
 import dev.terminalmc.moremousetweaks.inventory.helper.InteractionHelper;
 import dev.terminalmc.moremousetweaks.network.InteractionManager;
@@ -37,7 +38,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import yalter.mousetweaks.MouseButton;
 
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -68,7 +68,7 @@ public abstract class TradeOfferButtonMixin implements ISpecialClickableButtonWi
      */
     @Override
     public boolean mmt$mouseClicked(int mouseButton) {
-        if (!options().useQuickTrading || mouseButton != MouseButton.RIGHT.getValue())
+        if (!options().useQuickTrading || mouseButton != InputConstants.MOUSE_BUTTON_RIGHT)
             return false;
 
         Screen screen = Minecraft.getInstance().gui.screen();

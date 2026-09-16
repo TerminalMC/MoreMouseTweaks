@@ -3,8 +3,8 @@
 
   "modmenu.nameTranslation.moremousetweaks": "MoreMouseTweaks",
   "modmenu.descriptionTranslation.moremousetweaks": "Расширяет Mouse Tweaks, добавляя дополнительные функции мыши.",
-  "fml.menu.mods.info.description.moremousetweaks": "Расширяет Mouse Tweaks, добавляя дополнительные функции мыши.",
-  
+  "neoforge.screen.mods.info.description.moremousetweaks": "Расширяет Mouse Tweaks, добавляя дополнительные функции мыши.",
+
   "message.moremousetweaks.viewModrinth": "Посмотреть на Modrinth",
   "message.moremousetweaks.installCloth": "Установите Cloth Config API для доступа к параметрам мода",
   "message.moremousetweaks.configScreenDisabled": "Экран конфигурации недоступен в этой версии.",

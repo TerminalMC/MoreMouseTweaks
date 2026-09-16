@@ -19,7 +19,6 @@ package dev.terminalmc.moremousetweaks.mixin.mousetweaks;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.platform.Window;
 import dev.terminalmc.moremousetweaks.util.InputUtil;
 import dev.terminalmc.moremousetweaks.util.KeyUtil;
 import net.minecraft.world.inventory.Slot;
@@ -49,12 +48,12 @@ public abstract class MainMixin {
             method = "onMouseDrag",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/platform/InputConstants;isKeyDown(Lcom/mojang/blaze3d/platform/Window;I)Z",
+                    target = "Lcom/mojang/blaze3d/platform/InputConstants;isKeyDown(I)Z",
                     ordinal = 0
             )
     )
-    private static boolean wrapIsKeyDown(Window window, int key, Operation<Boolean> original) {
-        return original.call(window, key) || InputUtil.isAnyKeyDown();
+    private static boolean wrapIsKeyDown(int key, Operation<Boolean> original) {
+        return original.call(key) || InputUtil.isAnyKeyDown();
     }
 
     /**

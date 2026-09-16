@@ -17,7 +17,6 @@
 package dev.terminalmc.moremousetweaks.util;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 
 import static dev.terminalmc.moremousetweaks.config.Config.options;
@@ -38,33 +37,16 @@ public class InputUtil {
                 / (double) mc.getWindow().getScreenHeight();
     }
 
-    private static Window window() {
-        return Minecraft.getInstance().getWindow();
-    }
-
     public static boolean isAnyKeyDown() {
-        return isAnyKeyDown(window());
-    }
-
-    public static boolean isAnyKeyDown(Window window) {
-        return isDropKeyDown(window)
-                || isMatchingSlotsKeyDown(window);
+        return isDropKeyDown() || isMatchingSlotsKeyDown();
     }
 
     public static boolean isDropKeyDown() {
-        return isDropKeyDown(window());
-    }
-
-    public static boolean isDropKeyDown(Window window) {
-        return options().dropKey != -1 && InputConstants.isKeyDown(window, options().dropKey);
+        return options().dropKey != -1 && InputConstants.isKeyDown(options().dropKey);
     }
 
     public static boolean isMatchingSlotsKeyDown() {
-        return isMatchingSlotsKeyDown(window());
-    }
-
-    public static boolean isMatchingSlotsKeyDown(Window window) {
         return options().matchingSlotsKey != -1
-                && InputConstants.isKeyDown(window, options().matchingSlotsKey);
+                && InputConstants.isKeyDown(options().matchingSlotsKey);
     }
 }

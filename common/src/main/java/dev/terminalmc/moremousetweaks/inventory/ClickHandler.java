@@ -17,6 +17,7 @@
 
 package dev.terminalmc.moremousetweaks.inventory;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.terminalmc.moremousetweaks.compat.itemlocks.ItemLocksCompat;
 import dev.terminalmc.moremousetweaks.inventory.helper.ComparisonHelper;
 import dev.terminalmc.moremousetweaks.inventory.helper.ScopeHelper;
@@ -79,7 +80,7 @@ public class ClickHandler {
             return true;
         } else if (InputUtil.isDropKeyDown()) {
             // Drop single slot
-            clickConsumer.call(slot, MouseButton.RIGHT.getValue(), ContainerInput.THROW);
+            clickConsumer.call(slot, InputConstants.MOUSE_BUTTON_LEFT, ContainerInput.THROW);
             return true;
         }
         return false;
