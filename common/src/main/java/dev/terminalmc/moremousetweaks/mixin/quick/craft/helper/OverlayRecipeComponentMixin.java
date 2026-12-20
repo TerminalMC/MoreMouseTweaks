@@ -17,69 +17,46 @@
 
 package dev.terminalmc.moremousetweaks.mixin.quick.craft.helper;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import dev.terminalmc.moremousetweaks.util.inject.IRecipeBookOverlay;
 import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.world.item.crafting.display.RecipeDisplayId;
+import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent.OverlayRecipeButton;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent.RecipePlacer;
+import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.Iterator;
 import java.util.List;
-
-import static dev.terminalmc.moremousetweaks.config.Config.options;
 
 /**
  * Quick-crafting helper for alternative recipes.
  */
 @Mixin(OverlayRecipeComponent.class)
-public abstract class OverlayRecipeComponentMixin {
+public abstract class OverlayRecipeComponentMixin implements IRecipeBookOverlay {
 
     @Shadow
     @Final
     private List<OverlayRecipeComponent.OverlayRecipeButton> recipeButtons;
 
     @Shadow
-    private RecipeDisplayId lastRecipeClicked;
+    private RecipeCollection collection;
 
-    @Inject(
-            method = "mouseClicked",
-            at = @At("HEAD"),
-            cancellable = true
-    )
-    private void onMouseClicked(
-            MouseButtonEvent event,
-            boolean doubleClick,
-            CallbackInfoReturnable<Boolean> cir
-    ) {
-        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
-            return;
+    @Shadow
+    @Final
+    private RecipePlacer recipePlacer;
 
-        // Find the relevant button
-        Iterator<OverlayRecipeComponent.OverlayRecipeButton> iter = recipeButtons.iterator();
-        OverlayRecipeComponent.OverlayRecipeButton overlayButton;
-        do {
-            if (!iter.hasNext()) {
-                cir.setReturnValue(false);
-                return;
-            }
-            overlayButton = iter.next();
-        } while (!overlayButton.mouseClicked(
-                new MouseButtonEvent(
-                        event.x(),
-                        event.y(),
-                        new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)
-                ),
-                false
-        ));
+    @Override
+    public List<OverlayRecipeButton> mmt$getRecipeButtons() {
+        return recipeButtons;
+    }
 
-        // Quick-craft
-        lastRecipeClicked = overlayButton.recipe;
-        cir.setReturnValue(true);
+    @Override
+    public RecipeCollection mmt$getCollection() {
+        return collection;
+    }
+
+    @Override
+    public RecipePlacer mmt$getRecipePlacer() {
+        return recipePlacer;
     }
 }

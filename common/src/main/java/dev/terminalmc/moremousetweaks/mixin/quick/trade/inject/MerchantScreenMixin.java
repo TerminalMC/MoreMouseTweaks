@@ -20,7 +20,6 @@ package dev.terminalmc.moremousetweaks.mixin.quick.trade.inject;
 import dev.terminalmc.moremousetweaks.util.inject.IMerchantScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 
 /**
  * Quick-trading helper for merchant screens.
@@ -28,27 +27,4 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(MerchantScreen.class)
 public abstract class MerchantScreenMixin implements IMerchantScreen {
 
-    @Shadow
-    private int shopItem;
-
-    @Shadow
-    protected abstract void postButtonClick();
-
-    @Shadow
-    private int scrollOff;
-
-    @Override
-    public void mmt$setOfferId(int id) {
-        shopItem = id;
-    }
-
-    @Override
-    public void mmt$syncOfferId() {
-        postButtonClick();
-    }
-
-    @Override
-    public int mmt$getOfferIdOffset() {
-        return scrollOff;
-    }
 }

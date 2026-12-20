@@ -19,17 +19,17 @@ package dev.terminalmc.moremousetweaks.mixin.scroll.inject;
 
 import dev.terminalmc.moremousetweaks.inventory.util.ScrollAction;
 import dev.terminalmc.moremousetweaks.util.inject.ISpecialScrollableScreen;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.ItemPickerMenu;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
@@ -50,14 +50,6 @@ public abstract class CreativeModeInventoryScreenMixin
 
     @Shadow
     protected abstract void selectTab(CreativeModeTab tab);
-
-    @Shadow
-    protected abstract void slotClicked(
-            @NotNull Slot slot,
-            int slotId,
-            int buttonNum,
-            @NotNull ContainerInput containerInput
-    );
 
     public CreativeModeInventoryScreenMixin(
             CreativeModeInventoryScreen.ItemPickerMenu menu,
@@ -89,7 +81,7 @@ public abstract class CreativeModeInventoryScreenMixin
                 if (selectedTabIndex < 0) {
                     return ScrollAction.FAILURE;
                 }
-                selectTab(groupsToDisplay.get(Mth.clamp(
+                selectTab(groupsToDisplay.get(Math.clamp(
                         (int) (selectedTabIndex + Math.round(
                                 scrollAmount)),
                         0,

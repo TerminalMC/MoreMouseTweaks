@@ -212,21 +212,26 @@ public class ClothScreenProvider {
 
         keybinds.addEntry(eb.startKeyCodeField(
                         localized("option", "dropKey"),
-                        InputConstants.getKey(new KeyEvent(options.dropKey, 0, 0))
+                        InputConstants.getKey(new KeyEvent(options.dropKey, 0, 0, false))
                 )
                 .setTooltip(localized("option", "dropKey.tooltip"))
-                .setDefaultValue(InputConstants.getKey(new KeyEvent(Options.dropKeyDefault, 0, 0)))
+                .setDefaultValue(InputConstants.getKey(new KeyEvent(
+                        Options.dropKeyDefault,
+                        0,
+                        0,
+                        false
+                )))
                 .setKeySaveConsumer(val -> options.dropKey = val.getValue())
                 .setAllowMouse(false)
                 .build());
 
         keybinds.addEntry(eb.startKeyCodeField(
                         localized("option", "matchingSlotsKey"),
-                        InputConstants.getKey(new KeyEvent(options.matchingSlotsKey, 0, 0))
+                        InputConstants.getKey(new KeyEvent(options.matchingSlotsKey, 0, 0, false))
                 )
                 .setTooltip(localized("option", "matchingSlotsKey.tooltip"))
                 .setDefaultValue(InputConstants.getKey(
-                        new KeyEvent(Options.matchingSlotsKeyDefault, 0, 0)))
+                        new KeyEvent(Options.matchingSlotsKeyDefault, 0, 0, false)))
                 .setKeySaveConsumer(val -> options.matchingSlotsKey = val.getValue())
                 .setAllowMouse(false)
                 .build());

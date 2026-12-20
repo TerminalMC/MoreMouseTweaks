@@ -17,11 +17,9 @@
 
 package dev.terminalmc.moremousetweaks.util.inject;
 
+import net.minecraft.world.item.trading.MerchantOffer;
+
 public interface IMerchantScreen {
 
-    void mmt$setOfferId(int id);
-
-    void mmt$syncOfferId();
-
-    int mmt$getOfferIdOffset();
+    void mmt$selectTrade(MerchantOffer offer);
 }

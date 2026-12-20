@@ -29,7 +29,7 @@ Enhances [Mouse Tweaks](https://modrinth.com/project/aC3cM3Vq) by adding extra m
 
 
 - `CTRL+LMB` to quick-move all matching slots
-  - Equivalent of vanilla `SHIFT+DOUBLE_LMB`
+  - Equivalent of vanilla `SHIFT+DOUBLE_LMB` while holding an item of that type
   - Works with mouse dragging
 
 
@@ -41,13 +41,15 @@ Enhances [Mouse Tweaks](https://modrinth.com/project/aC3cM3Vq) by adding extra m
 
 - Quick-crafting
   - `RMB` (or `Q`) on the recipe book entry
-  - `SHIFT+RMB` to craft up to a full stack
+  - `SHIFT+RMB` to craft as much as possible in a single operation (up to one stack in each crafting
+    slot)
   - `CTRL+SHIFT+RMB` to craft as much as possible
   - Configurable pickup and overflow behavior
 
 
 - Quick-trading
   - `RMB` on the trade offer
+  - `CTRL+SHIFT+RMB` to trade as much as possible
 
 
 - Configurable keybinds

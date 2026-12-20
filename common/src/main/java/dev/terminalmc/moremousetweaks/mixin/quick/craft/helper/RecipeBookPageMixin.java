@@ -17,23 +17,10 @@
 
 package dev.terminalmc.moremousetweaks.mixin.quick.craft.helper;
 
-import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.terminalmc.moremousetweaks.util.inject.IRecipeBookResults;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
-import net.minecraft.client.gui.screens.recipebook.RecipeButton;
-import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
-import yalter.mousetweaks.MouseButton;
-
-import static dev.terminalmc.moremousetweaks.config.Config.options;
 
 /**
  * Quick-crafting helper for single recipes.
@@ -43,17 +30,12 @@ public abstract class RecipeBookPageMixin implements IRecipeBookResults {
 
     @Shadow
     private int currentPage;
+
     @Shadow
     private int totalPages;
 
     @Shadow
     protected abstract void updateButtonsForPage();
-
-    @Shadow
-    private RecipeDisplayId lastClickedRecipe;
-
-    @Shadow
-    private RecipeCollection lastClickedRecipeCollection;
 
     @Override
     public void mmt$setCurrentPage(int page) {
@@ -73,33 +55,5 @@ public abstract class RecipeBookPageMixin implements IRecipeBookResults {
     @Override
     public void mmt$refreshResultButtons() {
         updateButtonsForPage();
-    }
-
-    @Inject(
-            method = "mouseClicked",
-            at = @At(
-                    value = "JUMP",
-                    opcode = 154
-            ),
-            locals = LocalCapture.CAPTURE_FAILSOFT
-    )
-    public void mouseClicked(
-            MouseButtonEvent event,
-            int xo,
-            int yo,
-            int imageWidth,
-            int imageHeight,
-            boolean doubleClick,
-            CallbackInfoReturnable<Boolean> cir,
-            @Local(name = "button") RecipeButton button
-    ) {
-        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
-            return;
-        if (!button.isOnlyOption())
-            return;
-
-        // Quick-craft
-        lastClickedRecipe = button.getCurrentRecipe();
-        lastClickedRecipeCollection = button.getCollection();
     }
 }

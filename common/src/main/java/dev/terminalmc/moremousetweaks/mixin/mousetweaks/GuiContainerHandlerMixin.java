@@ -20,8 +20,11 @@ package dev.terminalmc.moremousetweaks.mixin.mousetweaks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.terminalmc.moremousetweaks.inventory.ClickHandler;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -38,6 +41,10 @@ public abstract class GuiContainerHandlerMixin {
         return null;
     }
 
+    @Shadow
+    @Final
+    private AbstractContainerScreenAccessor screenAccessor;
+
     /**
      * Wraps an implementation of {@link yalter.mousetweaks.IGuiScreenHandler} to allow triggering
      * modified click operations.
@@ -48,24 +55,32 @@ public abstract class GuiContainerHandlerMixin {
             method = "clickSlot",
             at = @At(
                     value = "INVOKE",
-                    target = "Lyalter/mousetweaks/mixin/AbstractContainerScreenAccessor;mousetweaks$invokeSlotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V"
+                    target = "Lyalter/mousetweaks/mixin/AbstractContainerScreenAccessor;mousetweaks$invokeSlotClicked(Lnet/minecraft/client/gui/components/inventory/SlotWidget;IILnet/minecraft/world/inventory/ContainerInput;)V"
             )
     )
     private void wrapSlotClicked(
             AbstractContainerScreenAccessor instance,
-            Slot slot,
+            SlotWidget slotWidget,
             int index,
             int button,
             ContainerInput clickType,
             Operation<Void> original
     ) {
         if (!ClickHandler.handleSlotClick(
-                slot,
+                slotWidget.slot(),
                 button,
-                (s, b, c) -> original.call(instance, s, s.index, b, c),
+                (s, b, c) -> {
+                    for (SlotGroup group : screenAccessor.mousetweaks$getSlotGroups()) {
+                        for (SlotWidget widget : group.children()) {
+                            if (widget.slot() == s) {
+                                original.call(instance, widget, s.index, b, c);
+                            }
+                        }
+                    }
+                },
                 this::getSlots
         )) {
-            original.call(instance, slot, slot.index, button, clickType);
+            original.call(instance, slotWidget, index, button, clickType);
         }
     }
 }

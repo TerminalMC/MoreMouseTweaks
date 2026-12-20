@@ -27,9 +27,11 @@ import dev.terminalmc.moremousetweaks.util.inject.IMerchantMenu;
 import dev.terminalmc.moremousetweaks.util.inject.IMerchantScreen;
 import dev.terminalmc.moremousetweaks.util.inject.ISpecialClickableButtonWidget;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.trading.ItemCost;
@@ -48,20 +50,30 @@ import static dev.terminalmc.moremousetweaks.config.Config.options;
  * Quick-trading.
  */
 @Mixin(targets = "net/minecraft/client/gui/screens/inventory/MerchantScreen$TradeOfferButton")
-public abstract class TradeOfferButtonMixin implements ISpecialClickableButtonWidget {
+public abstract class TradeOfferButtonMixin extends Button.Plain
+        implements ISpecialClickableButtonWidget {
 
     @Shadow
     @Final
-    private int index;
-
-    @Unique
-    private IMerchantScreen mmt$iMerchantScreen;
+    private MerchantOffer offer;
 
     @Unique
     private MerchantMenu mmt$merchantMenu;
 
     @Unique
     private IMerchantMenu mmt$iMerchantMenu;
+
+    protected TradeOfferButtonMixin(
+            int x,
+            int y,
+            int width,
+            int height,
+            Component message,
+            OnPress onPress,
+            CreateNarration createNarration
+    ) {
+        super(x, y, width, height, message, onPress, createNarration);
+    }
 
     /**
      * Quick-trading via RMB click.
@@ -76,8 +88,7 @@ public abstract class TradeOfferButtonMixin implements ISpecialClickableButtonWi
 
         if (screen instanceof AbstractContainerScreen<?> cs) {
             if (cs instanceof MerchantScreen ms) {
-                if (ms instanceof IMerchantScreen ims) {
-                    mmt$iMerchantScreen = ims;
+                if (ms instanceof IMerchantScreen) {
                     if (cs.getMenu() instanceof MerchantMenu mm) {
                         mmt$merchantMenu = mm;
                         if (mm instanceof IMerchantMenu imm) {
@@ -91,12 +102,11 @@ public abstract class TradeOfferButtonMixin implements ISpecialClickableButtonWi
         if (!allCast)
             return false;
 
-        int offerId = index + mmt$iMerchantScreen.mmt$getOfferIdOffset();
-        mmt$iMerchantScreen.mmt$setOfferId(offerId);
-        mmt$iMerchantScreen.mmt$syncOfferId();
+        // Click the button to select the trade
+        this.onPress.onPress(this);
 
         if (KeyUtil.hasShiftDown() && InputUtil.isMatchingSlotsKeyDown()) {
-            mmt$bulkQuickTrade(offerId);
+            mmt$bulkQuickTrade(offer);
         } else {
             InteractionHelper.pickup(
                     mmt$merchantMenu.containerId,
@@ -115,8 +125,7 @@ public abstract class TradeOfferButtonMixin implements ISpecialClickableButtonWi
      * trade becomes unavailable.
      */
     @Unique
-    private void mmt$bulkQuickTrade(int offerId) {
-        MerchantOffer offer = mmt$iMerchantMenu.mmt$getOffer(offerId);
+    private void mmt$bulkQuickTrade(MerchantOffer offer) {
         int containerId = mmt$merchantMenu.containerId;
         int resultSlotId = mmt$iMerchantMenu.mmt$getResultSlot();
 
@@ -137,8 +146,8 @@ public abstract class TradeOfferButtonMixin implements ISpecialClickableButtonWi
                 break;
             // Select the recipe
             InteractionManager.pushCallbackEvent(() -> {
-                mmt$iMerchantScreen.mmt$setOfferId(offerId);
-                mmt$iMerchantScreen.mmt$syncOfferId();
+                // Click the button to select the trade
+                this.onPress.onPress(this);
                 // Check abort condition
                 if (!mmt$canBuy(offer)) {
                     abort.set(true);

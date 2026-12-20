@@ -25,14 +25,14 @@ public class InputUtil {
 
     public static double getMouseX() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.mouseHandler.xpos()
+        return mc.mouseHandler.xpos
                 * (double) mc.getWindow().getGuiScaledWidth()
                 / (double) mc.getWindow().getScreenWidth();
     }
 
     public static double getMouseY() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.mouseHandler.ypos()
+        return mc.mouseHandler.ypos
                 * (double) mc.getWindow().getGuiScaledHeight()
                 / (double) mc.getWindow().getScreenHeight();
     }

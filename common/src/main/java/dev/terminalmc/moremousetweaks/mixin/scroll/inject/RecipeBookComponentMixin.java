@@ -21,15 +21,13 @@ import dev.terminalmc.moremousetweaks.inventory.util.ScrollAction;
 import dev.terminalmc.moremousetweaks.util.inject.IRecipeBookResults;
 import dev.terminalmc.moremousetweaks.util.inject.IRecipeBookWidget;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.tabs.TabManager;
+import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
-import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-
-import java.util.List;
 
 import static dev.terminalmc.moremousetweaks.config.Config.options;
 
@@ -42,28 +40,8 @@ public abstract class RecipeBookComponentMixin implements IRecipeBookWidget {
     @Shadow
     @Final
     private RecipeBookPage recipeBookPage;
-
-    @Shadow
-    private int width;
-
-    @Shadow
-    private int xOffset;
-
-    @Shadow
-    @Final
-    private List<RecipeBookTabButton> tabButtons;
-
-    @Shadow
-    private RecipeBookTabButton selectedTab;
-
     @Shadow
     protected abstract void updateCollections(boolean resetPage, boolean isFiltering);
-
-    @Shadow
-    private int height;
-
-    @Shadow
-    public abstract boolean isVisible();
 
     @Shadow
     protected Minecraft minecraft;
@@ -71,40 +49,65 @@ public abstract class RecipeBookComponentMixin implements IRecipeBookWidget {
     @Shadow
     protected abstract boolean isFiltering();
 
+    @Shadow
+    private TabNavigationBar tabBar;
+
+    @Shadow
+    @Final
+    private TabManager tabManager;
+
+    @Shadow
+    protected abstract boolean isVisibleAccordingToBookData();
+
     /**
      * Recipe book page and tab scrolling.
      */
     @Override
     public ScrollAction mmt$scrollRecipeBook(double mouseX, double mouseY, double scrollAmount) {
-        if (!this.isVisible())
+        if (!this.isVisibleAccordingToBookData())
             return ScrollAction.PASS;
 
-        int top = (this.height - 166) / 2;
-        int left = (this.width - 147) / 2 - this.xOffset;
+        int pageLeft = this.recipeBookPage.getX();
+        int pageRight = pageLeft + this.recipeBookPage.getWidth();
+        int pageTop = this.recipeBookPage.getY();
+        int pageBottom = pageTop + this.recipeBookPage.getHeight();
 
-        if (mouseY < top || mouseY >= top + 166) {
-            return ScrollAction.PASS;
-        }
+        int tabsLeft = this.tabBar.getX();
+        int tabsRight = tabsLeft + this.tabBar.getWidth();
+        int tabsTop = this.tabBar.getY();
+        int tabsBottom = tabsTop + this.tabBar.getHeight();
 
-        if (options().scrollRecipeBookPages && mouseX >= left && mouseX < left + 147) {
+        boolean isOverPage = mouseX >= pageLeft
+                && mouseX <= pageRight
+                && mouseY >= pageTop
+                && mouseY <= pageBottom;
+
+        boolean isOverTabs = mouseX >= tabsLeft
+                && mouseX <= tabsRight
+                && mouseY >= tabsTop
+                && mouseY <= tabsBottom;
+
+        if (options().scrollRecipeBookPages && isOverPage) {
             // Page scrolling
             // Ugly approach since assigning the cast value causes a runtime mixin error
             int maxPage = ((IRecipeBookResults) recipeBookPage).mmt$getPageCount() - 1;
-            ((IRecipeBookResults) recipeBookPage).mmt$setCurrentPage(Mth.clamp(
+            ((IRecipeBookResults) recipeBookPage).mmt$setCurrentPage(Math.clamp(
                     (int) (((IRecipeBookResults) recipeBookPage).mmt$getCurrentPage() + Math.round(
                             scrollAmount)), 0, Math.max(maxPage, 0)
             ));
             ((IRecipeBookResults) recipeBookPage).mmt$refreshResultButtons();
             return ScrollAction.SUCCESS;
-        } else if (options().scrollRecipeBookTabs && mouseX >= left - 30 && mouseX < left) {
+        } else if (options().scrollRecipeBookTabs && isOverTabs) {
             // Tab scrolling
-            int index = tabButtons.indexOf(selectedTab);
+            int index = tabBar.getTabs().indexOf(tabManager.getCurrentTab());
             int newIndex =
-                    Mth.clamp(index + (int) (Math.round(scrollAmount)), 0, tabButtons.size() - 1);
+                    Math.clamp(
+                            index + (int) (Math.round(scrollAmount)),
+                            0,
+                            tabBar.getTabs().size() - 1
+                    );
             if (newIndex != index) {
-                selectedTab.unselect();
-                selectedTab = tabButtons.get(newIndex);
-                selectedTab.select();
+                tabBar.selectTab(newIndex, true);
                 updateCollections(true, isFiltering());
             }
             return ScrollAction.SUCCESS;

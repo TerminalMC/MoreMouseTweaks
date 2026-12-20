@@ -17,66 +17,56 @@
 
 package dev.terminalmc.moremousetweaks.mixin.quick.craft;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.terminalmc.moremousetweaks.inventory.helper.InteractionHelper;
 import dev.terminalmc.moremousetweaks.network.InteractionManager;
 import dev.terminalmc.moremousetweaks.util.InputUtil;
 import dev.terminalmc.moremousetweaks.util.KeyUtil;
+import dev.terminalmc.moremousetweaks.util.inject.IRecipeBookOverlay;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
-import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
+import net.minecraft.client.gui.components.AbstractContainerWidget;
+import net.minecraft.client.gui.screens.recipebook.*;
+import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent.OverlayRecipeButton;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeyboard;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static dev.terminalmc.moremousetweaks.MoreMouseTweaks.LOG;
 import static dev.terminalmc.moremousetweaks.config.Config.options;
 
 /**
  * Quick-crafting.
  */
 @Mixin(RecipeBookComponent.class)
-public abstract class RecipeBookComponentMixin {
-
-    @Shadow
-    public static final int IMAGE_WIDTH = 147;
-
-    @Shadow
-    public static final int IMAGE_HEIGHT = 166;
+public abstract class RecipeBookComponentMixin extends AbstractContainerWidget {
 
     @Shadow
     @Final
     private RecipeBookPage recipeBookPage;
-
-    @Shadow
-    private int width;
-
-    @Shadow
-    private int xOffset;
-
-    @Shadow
-    private int height;
-
-    @Shadow
-    public abstract boolean isVisible();
 
     @Shadow
     private boolean ignoreTextInput;
@@ -88,31 +78,202 @@ public abstract class RecipeBookComponentMixin {
     @Final
     protected RecipeBookMenu menu;
 
+    @Shadow
+    private @Nullable RecipeDisplayId lastPlacedRecipe;
+
+    @Shadow
+    private @Nullable RecipeCollection lastRecipeCollection;
+
+    @Shadow
+    @Final
+    private OverlayRecipeComponent overlay;
+
+    @Shadow
+    @Final
+    private GhostSlots ghostSlots;
+
+    @Shadow
+    protected abstract void updateStackedContents();
+
+    @Shadow
+    private @Nullable RecipeDisplayId lastRecipe;
+
+    @Shadow
+    public abstract boolean closeOverlay();
+
+    public RecipeBookComponentMixin(int x, int y, int width, int height, Component message) {
+        super(x, y, width, height, message);
+    }
+
+    //
+    // Mixins
+    // Note: there's a bunch of duplicated code between these - I figure it's easier to keep it
+    //       like that since it's likely to need a rewrite all too soon anyway.
+    //
+
     /**
-     * Quick-crafting via RMB click.
+     * Quick-crafting via RMB click on variant-selector overlay item.
      */
-    @Inject(
+    @WrapOperation(
             method = "mouseClicked",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;isOffsetNextToMainGUI()Z",
-                    shift = Shift.AFTER
+                    target = "Lnet/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent;mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"
             )
     )
-    public void mouseClicked(
+    public boolean mouseClickedOnOverlay(
+            OverlayRecipeComponent instance,
             MouseButtonEvent event,
-            boolean isDoubleClick,
-            CallbackInfoReturnable<Boolean> cir
+            boolean doubleClick,
+            Operation<Boolean> original
     ) {
-        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
-            return;
+        // Preference the vanilla operation
+        if (original.call(instance, event, doubleClick))
+            return true;
 
-        int resultSlotId = mmt$getResultSlotIndex(menu);
-        if (event.hasShiftDown() && InputUtil.isMatchingSlotsKeyDown()) {
-            mmt$bulkQuickCraft(resultSlotId, false);
-        } else {
-            mmt$quickCraft(resultSlotId);
+        // Not in spectator, and not if the page is hidden
+        if (minecraft.player.isSpectator() || !recipeBookPage.isVisible())
+            return false;
+
+        // Only if enabled, and only on right-click
+        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
+            return false;
+
+        Iterator<OverlayRecipeButton> iter =
+                ((IRecipeBookOverlay) instance).mmt$getRecipeButtons().iterator();
+        OverlayRecipeComponent.OverlayRecipeButton overlayButton;
+        do {
+            if (!iter.hasNext()) {
+                return false;
+            }
+            overlayButton = iter.next();
+        } while (!overlayButton.mouseClicked(
+                new MouseButtonEvent(
+                        event.x(),
+                        event.y(),
+                        new MouseButtonInfo(
+                                InputConstants.MOUSE_BUTTON_LEFT,
+                                SDLKeyboard.SDL_GetModState()
+                        )
+                ),
+                false
+        ));
+
+        // Place the recipe
+//        ((IRecipeBookOverlay) instance).mmt$getRecipePlacer().placeRecipe(
+//                ((IRecipeBookOverlay) instance).mmt$getCollection(),
+//                overlayButton.recipe,
+//                false
+//        );
+
+        // Check that the recipe was placed
+        @Nullable RecipeDisplayId placedRecipe = lastPlacedRecipe;
+        @Nullable RecipeDisplayId recipe = lastRecipe;
+        @Nullable RecipeCollection collection = lastRecipeCollection;
+        if (placedRecipe == null || recipe == null || collection == null) {
+            // Recipe wasn't placed; abort (but first sanity-check the results)
+            if (placedRecipe != null || recipe != null || collection != null) {
+                LOG.error(
+                        "Unexpected state after left-click in mouseClickedOnOverlay: lastPlacedRecipe: {}, lastRecipe: {}, lastRecipeCollection: {}",
+                        placedRecipe,
+                        recipe,
+                        collection
+                );
+            }
+            mmt$resetState();
+            return false;
         }
+
+        // Handle as a single or bulk operation, depending on key state
+        int resultSlotId = mmt$getResultSlotIndex(menu);
+        boolean bulk = event.hasShiftDown() && InputUtil.isMatchingSlotsKeyDown();
+
+        if (!bulk) {
+            mmt$singleQuickCraft(resultSlotId);
+        } else {
+            mmt$bulkQuickCraft(recipe, collection, resultSlotId, false);
+        }
+        return true;
+    }
+
+    /**
+     * Quick-crafting via RMB click on recipe book item.
+     */
+    @WrapOperation(
+            method = "mouseClicked",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/components/AbstractContainerWidget;mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"
+            )
+    )
+    public boolean mouseClickedNotOnOverlay(
+            RecipeBookComponent<?> instance,
+            MouseButtonEvent event,
+            boolean doubleClick,
+            Operation<Boolean> original
+    ) {
+        // Preference the vanilla operation
+        if (original.call(instance, event, doubleClick))
+            return true;
+
+        // Not in spectator, and not if the page is hidden
+        if (minecraft.player.isSpectator() || !recipeBookPage.isVisible())
+            return false;
+
+        // Only if enabled, and only on right-click
+        if (!options().useQuickCrafting || event.button() != InputConstants.MOUSE_BUTTON_RIGHT)
+            return false;
+
+        // Reset so we can observe what happens when we left-click
+        mmt$resetState();
+        if (lastPlacedRecipe != null) {
+            LOG.error("lastPlacedRecipe is not null after reset in mouseClickedNotOnOverlay");
+            return false;
+        }
+
+        // Left-click the book at the cursor position (which may or may not select the recipe)
+        boolean clicked = recipeBookPage.mouseClicked(
+                new MouseButtonEvent(
+                        event.x(),
+                        event.y(),
+                        new MouseButtonInfo(
+                                InputConstants.MOUSE_BUTTON_LEFT,
+                                SDLKeyboard.SDL_GetModState()
+                        )
+                ),
+                false
+        );
+        if (!clicked)
+            return false;
+
+        // Determine the effect of the click
+        @Nullable RecipeDisplayId placedRecipe = lastPlacedRecipe;
+        @Nullable RecipeDisplayId recipe = lastRecipe;
+        @Nullable RecipeCollection collection = lastRecipeCollection;
+        if (placedRecipe == null || recipe == null || collection == null) {
+            // Click didn't select a recipe; abort (but first sanity-check the results)
+            if (placedRecipe != null || recipe != null || collection != null) {
+                LOG.error(
+                        "Unexpected state after left-click in mouseClickedNotOnOverlay: lastPlacedRecipe: {}, lastRecipe: {}, lastRecipeCollection: {}",
+                        placedRecipe,
+                        recipe,
+                        collection
+                );
+            }
+            mmt$resetState();
+            return false;
+        }
+
+        // Handle as a single or bulk operation, depending on key state
+        int resultSlotId = mmt$getResultSlotIndex(menu);
+        boolean bulk = event.hasShiftDown() && InputUtil.isMatchingSlotsKeyDown();
+
+        if (!bulk) {
+            mmt$singleQuickCraft(resultSlotId);
+        } else {
+            mmt$bulkQuickCraft(recipe, collection, resultSlotId, false);
+        }
+        return true;
     }
 
     /**
@@ -124,59 +285,181 @@ public abstract class RecipeBookComponentMixin {
             cancellable = true
     )
     public void keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (!isVisible() || minecraft.player.isSpectator())
+        // Not in spectator, and not if the page is hidden
+        if (minecraft.player.isSpectator() || !recipeBookPage.isVisible())
             return;
+
+        // Only if enabled, and only on press of the drop key
         if (!options().useQuickCrafting || !minecraft.options.keyDrop.matches(event))
             return;
+
         // Drop interaction doesn't work if the cursor is carrying an item
         if (!minecraft.player.containerMenu.getCarried().isEmpty())
             return;
 
-        // Click at the cursor position to select the recipe
-        ignoreTextInput = false;
-        boolean clickSuccess = recipeBookPage.mouseClicked(
+        // Preference an overlay interaction
+        if (this.overlay.isVisible()) {
+            if (mmt$overlayKeyPressed(this.overlay, event)) {
+                return;
+            } else {
+                this.closeOverlay();
+            }
+        }
+
+        // Reset so we can observe what happens when we left-click
+        mmt$resetState();
+        if (lastPlacedRecipe != null) {
+            LOG.error("lastPlacedRecipe is not null after reset in keyPressed");
+            return;
+        }
+
+        // Left-click the book at the cursor position (which may or may not select the recipe)
+        // Note: This may cause unexpected interactions with other components on the page, but is
+        //       simpler than iterating over the buttons and checking them individually.
+        ignoreTextInput = false; // not sure why we're doing this
+        boolean clicked = recipeBookPage.mouseClicked(
                 new MouseButtonEvent(
                         InputUtil.getMouseX(),
                         InputUtil.getMouseY(),
-                        new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)
+                        new MouseButtonInfo(
+                                InputConstants.MOUSE_BUTTON_LEFT,
+                                SDLKeyboard.SDL_GetModState()
+                        )
                 ),
-                (width - IMAGE_WIDTH) / 2 - xOffset,
-                (height - IMAGE_HEIGHT) / 2,
-                IMAGE_WIDTH,
-                IMAGE_HEIGHT,
                 false
         );
-        if (!clickSuccess)
+        if (!clicked)
             return;
 
-        RecipeDisplayId recipe = recipeBookPage.getLastClickedRecipe();
-        RecipeCollection collection = recipeBookPage.getLastClickedRecipeCollection();
-        if (recipe == null || collection == null)
-            return;
-
-        int resultSlotId = mmt$getResultSlotIndex(menu);
-
-        // Select the recipe
-        InteractionManager.pushPacketEvent(
-                new ServerboundPlaceRecipePacket(
-                        menu.containerId,
+        // Determine the effect of the click
+        @Nullable RecipeDisplayId placedRecipe = lastPlacedRecipe;
+        @Nullable RecipeDisplayId recipe = lastRecipe;
+        @Nullable RecipeCollection collection = lastRecipeCollection;
+        if (placedRecipe == null || recipe == null || collection == null) {
+            // Click didn't select a recipe; abort (but first sanity-check the results)
+            if (placedRecipe != null || recipe != null || collection != null) {
+                LOG.error(
+                        "Unexpected state after left-click in keyPressed: lastPlacedRecipe: {}, lastRecipe: {}, lastRecipeCollection: {}",
+                        placedRecipe,
                         recipe,
-                        event.hasShiftDown()
-                ),
-                InteractionManager.TICK_WAITER
-        );
+                        collection
+                );
+            }
+            mmt$resetState();
+            return;
+        }
 
-        if (event.hasShiftDown() && InputUtil.isMatchingSlotsKeyDown()) {
-            mmt$bulkQuickCraft(resultSlotId, true);
-        } else {
+        // Handle as a single or bulk operation, depending on key state
+        int resultSlotId = mmt$getResultSlotIndex(menu);
+        boolean bulk = event.hasShiftDown() && InputUtil.isMatchingSlotsKeyDown();
+
+        if (!bulk) {
             if (event.hasShiftDown()) {
                 mmt$dropAll(resultSlotId);
             } else {
                 InteractionHelper.drop(menu.containerId, resultSlotId);
             }
+        } else {
+            mmt$bulkQuickCraft(recipe, collection, resultSlotId, true);
         }
 
         cir.setReturnValue(true);
+    }
+
+    //
+    // Helper methods
+    //
+
+    @Unique
+    private boolean mmt$overlayKeyPressed(OverlayRecipeComponent instance, KeyEvent event) {
+        Iterator<OverlayRecipeButton> iter =
+                ((IRecipeBookOverlay) instance).mmt$getRecipeButtons().iterator();
+        OverlayRecipeComponent.OverlayRecipeButton overlayButton;
+        do {
+            if (!iter.hasNext()) {
+                return false;
+            }
+            overlayButton = iter.next();
+        } while (!overlayButton.mouseClicked(
+                new MouseButtonEvent(
+                        InputUtil.getMouseX(),
+                        InputUtil.getMouseY(),
+                        new MouseButtonInfo(
+                                InputConstants.MOUSE_BUTTON_LEFT,
+                                SDLKeyboard.SDL_GetModState()
+                        )
+                ),
+                false
+        ));
+
+        // Place the recipe
+//        ((IRecipeBookOverlay) instance).mmt$getRecipePlacer().placeRecipe(
+//                ((IRecipeBookOverlay) instance).mmt$getCollection(),
+//                overlayButton.recipe,
+//                false
+//        );
+
+        // Check that the recipe was placed
+        @Nullable RecipeDisplayId placedRecipe = lastPlacedRecipe;
+        @Nullable RecipeDisplayId recipe = lastRecipe;
+        @Nullable RecipeCollection collection = lastRecipeCollection;
+        if (placedRecipe == null || recipe == null || collection == null) {
+            // Recipe wasn't placed; abort (but first sanity-check the results)
+            if (placedRecipe != null || recipe != null || collection != null) {
+                LOG.error(
+                        "Unexpected state after left-click in mmt$overlayKeyPressed: lastPlacedRecipe: {}, lastRecipe: {}, lastRecipeCollection: {}",
+                        placedRecipe,
+                        recipe,
+                        collection
+                );
+            }
+            mmt$resetState();
+            return false;
+        }
+
+        // Handle as a single or bulk operation, depending on key state
+        int resultSlotId = mmt$getResultSlotIndex(menu);
+        boolean bulk = event.hasShiftDown() && InputUtil.isMatchingSlotsKeyDown();
+
+        if (!bulk) {
+            if (event.hasShiftDown()) {
+                mmt$dropAll(resultSlotId);
+            } else {
+                InteractionHelper.drop(menu.containerId, resultSlotId);
+            }
+        } else {
+            mmt$bulkQuickCraft(recipe, collection, resultSlotId, true);
+        }
+        return true;
+    }
+
+    /**
+     * Pick up (and/)or quick-move (the remainder of) a single result instance or stack.
+     */
+    @Unique
+    private void mmt$singleQuickCraft(int resultSlotId) {
+        boolean pickupClick = false;
+        boolean quickMoveClick = false;
+
+        if (KeyUtil.hasShiftDown()) {
+            quickMoveClick = true;
+        } else {
+            switch (options().qcSingleCraftMode) {
+                case CURSOR -> pickupClick = true;
+                case CURSOR_INVENTORY -> {
+                    pickupClick = true;
+                    quickMoveClick = true;
+                }
+                case INVENTORY -> quickMoveClick = true;
+            }
+        }
+
+        if (pickupClick) {
+            InteractionHelper.pickup(menu.containerId, resultSlotId);
+        }
+        if (quickMoveClick) {
+            InteractionHelper.quickMove(menu.containerId, resultSlotId);
+        }
     }
 
     /**
@@ -187,12 +470,12 @@ public abstract class RecipeBookComponentMixin {
      * recipe becomes unavailable.
      */
     @Unique
-    private void mmt$bulkQuickCraft(int resultSlotId, boolean drop) {
-        RecipeDisplayId recipe = recipeBookPage.getLastClickedRecipe();
-        RecipeCollection collection = recipeBookPage.getLastClickedRecipeCollection();
-        if (recipe == null || collection == null)
-            return;
-
+    private void mmt$bulkQuickCraft(
+            @NotNull RecipeDisplayId recipe,
+            @NotNull RecipeCollection collection,
+            int resultSlotId,
+            boolean drop
+    ) {
         // Count the number of nonempty inventory slots
         int maxOps = 0;
         for (Slot slot : minecraft.player.containerMenu.slots) {
@@ -225,7 +508,7 @@ public abstract class RecipeBookComponentMixin {
                         return true;
                     }
             );
-            // Shift-click or drop the result slot
+            // Drop the result slot or quick-move it to the inventory
             if (drop) {
                 mmt$dropAll(resultSlotId);
             } else {
@@ -234,32 +517,13 @@ public abstract class RecipeBookComponentMixin {
         }
     }
 
-    /**
-     * Pick up a single result instance or stack, or move it to the inventory.
-     */
     @Unique
-    private void mmt$quickCraft(int resultSlotId) {
-        boolean pickupClick = false;
-        boolean quickMoveClick = false;
-
-        if (KeyUtil.hasShiftDown()) {
-            quickMoveClick = true;
-        } else {
-            switch (options().qcSingleCraftMode) {
-                case CURSOR -> pickupClick = true;
-                case CURSOR_INVENTORY -> {
-                    pickupClick = true;
-                    quickMoveClick = true;
-                }
-                case INVENTORY -> quickMoveClick = true;
-            }
-        }
-
-        if (pickupClick) {
-            InteractionHelper.pickup(menu.containerId, resultSlotId);
-        }
-        if (quickMoveClick) {
-            InteractionHelper.quickMove(menu.containerId, resultSlotId);
+    private void mmt$resetState() {
+        closeOverlay();
+        this.lastPlacedRecipe = null;
+        this.ghostSlots.clear();
+        if (this.isVisible()) {
+            this.updateStackedContents();
         }
     }
 
